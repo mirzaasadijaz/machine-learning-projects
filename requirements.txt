@@ -1,0 +1,9 @@
+# Python 3.12 or newer. Tested with Python 3.13.
+# scikit-learn is pinned exactly because saved .pkl models only load reliably
+# with the version that created them.
+joblib==1.6.0
+matplotlib==3.11.2
+numpy==2.6.0
+pandas==3.1.2
+scikit-learn==1.10.0
+seaborn==0.13.2

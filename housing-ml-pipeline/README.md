@@ -1,101 +1,56 @@
-# End-to-End Housing ML Pipeline
+# Housing ML Pipeline
 
-A single-script machine learning pipeline that trains a Random Forest model to predict California housing prices, then reuses that same script to run inference on new data — no separate training/inference files needed.
+One script that trains a random forest on California housing data, predicts on held-out rows and evaluates the predictions.
 
-## Overview
+> **Educational project.** It demonstrates a training and inference workflow on 1990 census data. It does not estimate current house prices.
 
-This project predicts the median house value of a California census block group from housing and demographic attributes (location, income, room counts, proximity to the ocean, etc.). The same script, `project_housing_price.py`, handles both stages of the ML lifecycle:
+## Files
 
-- **First run** — no trained model exists yet, so the script trains one: it loads the raw dataset, builds a preprocessing pipeline, fits a `RandomForestRegressor`, and saves both the trained model and the preprocessing pipeline to disk.
-- **Every run after that** — a trained model already exists, so the script switches to inference mode: it loads the saved model and pipeline, transforms new input data, and writes predictions to a CSV file.
-
-## Dataset
-
-The project uses the [California Housing Prices dataset](https://www.kaggle.com/datasets/camnugent/california-housing-prices) — 20,640 records covering California census block groups from the 1990 census, across 10 columns:
-
-| Column | Description |
+| File | Purpose |
 |---|---|
-| `longitude`, `latitude` | Geographic coordinates of the block group |
-| `housing_median_age` | Median age of houses in the block group |
-| `total_rooms`, `total_bedrooms` | Total rooms / bedrooms in the block group |
-| `population`, `households` | Population and household counts |
-| `median_income` | Median household income (tens of thousands of USD) |
-| `ocean_proximity` | Categorical distance-to-ocean label (e.g. `NEAR BAY`, `INLAND`) |
-| `median_house_value` | Median house value — **target variable** |
+| `project_housing_price.py` | Training, inference and evaluation |
+| `input.csv` | The held-out 20% (4,128 rows) with the true values |
+| `output.csv` | The same rows with `median_house_value` replaced by predictions |
+| `pipeline.pkl` | Saved preprocessing from an earlier run |
+| `model.pkl` | Trained model. Not in the repository; created by the `train` command |
 
-`total_bedrooms` is the only column with missing values, which the pipeline handles automatically via median imputation.
+## Method
 
-## How It Works
+1. Stratified 80/20 split by median-income band, with seed 42.
+2. Median imputation and scaling of the numeric columns, one-hot encoding of `ocean_proximity`. Fitted on the training rows only.
+3. `RandomForestRegressor` with default settings.
 
-1. **Stratified sampling** — `median_income` is binned into 5 categories, and a `StratifiedShuffleSplit` uses those bins to carve out an 80/20 train/test split, so the test set represents the full income range rather than a random skew.
-2. **Held-out set as "new data"** — the 20% test split is saved as `input.csv`, standing in for new, unseen data the trained model will score later.
-3. **Preprocessing pipeline** — built with a `ColumnTransformer`:
-   - Numeric columns → median imputation + `StandardScaler`
-   - `ocean_proximity` → `OneHotEncoder`
-4. **Model training** — a `RandomForestRegressor` is fit on the transformed training data; the fitted model and pipeline are serialized with `joblib` as `model.pkl` and `pipeline.pkl`.
-5. **Inference** — on the next run, the script detects that `model.pkl` already exists, loads both saved artifacts, transforms `input.csv` through the pipeline, predicts `median_house_value`, and writes the result to `output.csv`.
+## Results
 
-## Project Structure
+Measured by comparing the committed `output.csv` with the true values in `input.csv`:
 
-```
-.
-├── project_housing_price.py   # Trains on first run, runs inference on every run after
-├── dataset/
-│   └── archive/
-│       └── housing.csv        # Raw dataset (not included — see Dataset Setup)
-├── input.csv                  # Held-out data used for inference (generated on first run)
-├── output.csv                 # Predictions (generated on inference runs)
-├── pipeline.pkl                # Saved preprocessing pipeline
-├── model.pkl                   # Saved trained model (generated on first run)
-└── README.md
-```
+| | RMSE | MAE | R² |
+|---|---|---|---|
+| Mean baseline | $114,163 | $90,678 | 0.000 |
+| Random forest | $47,198 | $30,929 | 0.829 |
 
-## Getting Started
-
-### Prerequisites
-- Python 3
-- pandas, numpy, scikit-learn, joblib
-
-### Installation
+Reproduce this table without the raw dataset:
 
 ```bash
-git clone https://github.com/mirzaasadijaz/End-to-End-Housing-ML-Pipeline.git
-cd End-to-End-Housing-ML-Pipeline
-pip install pandas numpy scikit-learn joblib
+python project_housing_price.py evaluate
 ```
 
-### Dataset Setup
+## Training from scratch
 
-Download the [California Housing Prices dataset](https://www.kaggle.com/datasets/camnugent/california-housing-prices) and place `housing.csv` at:
-
-```
-dataset/archive/housing.csv
-```
-
-### Usage
+1. Install the dependencies from the [repository root](../README.md#installation).
+2. Download [California Housing Prices](https://www.kaggle.com/datasets/camnugent/california-housing-prices) (20,640 rows) and save it as `dataset/archive/housing.csv` in this folder.
+3. Run:
 
 ```bash
-python project_housing_price.py
+python project_housing_price.py train    # writes model.pkl, pipeline.pkl and input.csv
+python project_housing_price.py predict  # writes output.csv
 ```
 
-- **First run** — trains the model and prints `Model is trained. Congrats!`. This creates `model.pkl`, `pipeline.pkl`, and `input.csv`.
-- **Every run after that** — since `model.pkl` now exists, the script runs inference on `input.csv` instead, and prints `Inference is Completed, results saved in output.csv. Enjoy!`.
+Without a command, the script trains if `model.pkl` is missing and predicts otherwise.
 
-To re-train from scratch, delete `model.pkl` before running the script again.
+## Limitations
 
-## Tech Stack
-
-- **Python** — pandas, NumPy
-- **scikit-learn** — pipelines, `ColumnTransformer`, preprocessing, `RandomForestRegressor`
-- **joblib** — model and pipeline persistence
-
-## Possible Improvements
-
-- Add an evaluation step (e.g. RMSE / R² on the test set) — the pipeline currently trains and infers but doesn't report accuracy
-- Split training and inference into separate scripts, or add a CLI flag, instead of branching on whether `model.pkl` exists
-- Compare Random Forest against other candidate models (Linear Regression, Decision Tree) with cross-validation
-- Hyperparameter tuning via `GridSearchCV` / `RandomizedSearchCV`
-
-## License
-
-This repository doesn't yet specify a license. Consider adding one (e.g. MIT) to clarify how others can use or build on this code.
+- The raw dataset is not in the repository, so the committed predictions were evaluated but the training run behind them was not repeated.
+- 179 of the 4,128 held-out rows have the maximum value of $500,001, because the source data is capped. Predictions for expensive areas are unreliable.
+- Only one model is trained, without cross-validation or tuning.
+- Neighbouring areas appear in both sets, so the score may be optimistic for regions the model has never seen.

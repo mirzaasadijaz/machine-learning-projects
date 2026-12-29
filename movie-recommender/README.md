@@ -1,39 +1,64 @@
-This repository contains a two-part data science project focused on building a Content-Based Movie Recommendation System. The project covers the entire pipeline, from raw data cleaning and feature engineering to calculating cosine similarity for personalized suggestions.
+# Content-Based Movie Recommender
 
-# 🚀 Project Overview
-The goal is to recommend movies to users based on a "Content" feature that combines genres and user-generated tags. By analyzing the textual relationships between movies, the system can suggest films similar to those a user already enjoys (e.g., searching for "Star Wars" returns other sci-fi space operas).
+Recommends movies whose genres and tags resemble a given movie or a set of keywords, using TF-IDF and cosine similarity.
 
-# 📊 Repository Structure & Workflow
-## 1. Data Cleaning & Preprocessing (cleaned_data.ipynb)
-Before building the model, the raw MovieLens dataset is processed to create a unified searchable format.
+> **Educational experiment.** The evaluation below shows that a simple popularity list predicts user preferences much better.
 
-Data Merging: Combines four datasets: movies.csv, tags.csv, ratings.csv, and links.csv.
+## Files
 
-Feature Engineering: Creates a content column by merging genres and movie tags, creating a rich textual profile for every film.
+| File | Purpose |
+|---|---|
+| `cleaned_data.ipynb` | Part 1: explore MovieLens and build `cleaned_movies.csv` |
+| `movie_recommendation.ipynb` | Part 2: recommendations and evaluation |
+| `movie_recommender.py` | Reusable data preparation, recommender, evaluation and command line |
+| `dataset.zip` | MovieLens ml-latest-small, read directly by the code |
+| `cleaned_movies.csv` | One row per movie: title, mean rating, ids and content text |
 
-Rating Aggregation: Calculates the average rating for each movie to help prioritize high-quality recommendations.
+## How it works
 
-Output: Generates a final cleaned_movies.csv file used by the recommendation engine.
+1. Genres and user tags are joined into one `content` text per movie.
+2. `TfidfVectorizer` turns each text into a vector over single words and word pairs.
+3. Movies are ranked by cosine similarity, then by mean rating, then by title.
 
-## 2. Movie Recommendation Engine (movie_recommendation.ipynb)
-This notebook implements the machine learning logic to find similar movies.
+| Method | Input |
+|---|---|
+| `recommend_by_title` | An exact title, in any letter case |
+| `recommend_by_keywords` | Free text, such as `space opera` |
+| `recommend_hybrid` | Both; scores are averaged |
+| `search_movies` | Part of a title |
 
-TF-IDF Vectorization: Converts the textual "content" of movies into numerical vectors using TfidfVectorizer.
+## Results
 
-Cosine Similarity: Computes similarity scores between all movie vectors to find which films are mathematically "closest" to each other.
+For each of 608 users, one randomly chosen liked movie (rated 4.0 or higher) is the query, and the user's other liked movies are the relevant items.
 
-Search Functionality: A custom search tool that allows users to input a movie title and receive a list of the most similar films based on their themes and genres.
+| Method | Precision@10 | Hit rate@10 |
+|---|---|---|
+| Popularity (most-rated movies) | 0.332 | 0.829 |
+| **Content-based (this project)** | **0.031** | **0.211** |
+| Random | 0.009 | 0.084 |
 
-# 🛠️ Tools & Libraries
-Python 3
+Genres and tags carry some signal, but far less than popularity. This kind of offline test favours popular movies, because users can only like what they have rated.
 
-Pandas & NumPy: For data manipulation and merging.
+## Usage
 
-Scikit-learn: For the TfidfVectorizer and cosine_similarity metrics.
+Install the dependencies from the [repository root](../README.md#installation), then run from this folder:
 
-## 📈 Example Results
-The system is capable of high-level semantic matching. For example:
+```bash
+python movie_recommender.py title "Toy Story (1995)"
+python movie_recommender.py keywords "space opera"
+python movie_recommender.py search "star wars"
+```
 
-Input: "Star Wars"
+Run `cleaned_data.ipynb` only if you want to rebuild `cleaned_movies.csv`.
 
-Output: Returns other Action/Adventure/Sci-Fi titles with similar tags like "space opera" and "darth vader."
+## Limitations
+
+- Only 16% of the movies have tags. The rest are described by genres alone, so many scores are tied.
+- Ties are broken by mean rating, which favours obscure movies with one or two high ratings.
+- Recommendations depend on a query, not on a user's history.
+
+## Data source and terms
+
+F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. *ACM Transactions on Interactive Intelligent Systems* 5, 4: 19:1–19:19. https://doi.org/10.1145/2827872
+
+The dataset may not be used commercially without permission from GroupLens, and any redistribution must keep the same terms. The full terms are in `dataset/README.txt` inside `dataset.zip`.
