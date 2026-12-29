@@ -1,0 +1,6 @@
+-r requirements.txt
+ipykernel==7.4.0
+nbconvert==7.18.0
+notebook
+pytest==9.2.0
+ruff==0.17.8

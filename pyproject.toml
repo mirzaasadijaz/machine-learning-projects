@@ -1,0 +1,15 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [
+    "heart-disease-classifier",
+    "housing-ml-pipeline",
+    "insurance-cost-regression",
+    "movie-recommender",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

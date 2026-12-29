@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local configuration
+.env
+
+# Raw datasets that must be downloaded or extracted locally
+housing-ml-pipeline/dataset/
+movie-recommender/dataset/
+
+# Generated models (large, and rebuilt by the training commands)
+housing-ml-pipeline/model.pkl
+insurance-cost-regression/charge_model.pkl
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
